@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174c3a">
+  <title>数字森林 · 每日数学闯关</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="bank.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="数字森林首页">
+        <span class="brand-mark">数</span>
+        <span><strong>数字森林</strong><small>DAILY MATH QUEST</small></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span> 每天一点点，数学长成林</div>
+      <div class="avatar" aria-hidden="true">🌱</div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">高中数学 · 人教 A 版必修第一册</p>
+        <h1>让思考，在森林里生长。</h1>
+        <p class="hero-subtitle">完成今日练习，点亮一片新叶。坚持闯关，你的数学森林会越来越茂盛。</p>
+        <div class="hero-progress">
+          <div class="progress-label"><span id="heroProgressText">今日进度 0 / 10</span><span id="heroProgressPercent">0%</span></div>
+          <div class="progress-track"><span id="heroProgressBar"></span></div>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-front"></div>
+        <div class="tree tree-one"><i></i><b></b></div><div class="tree tree-two"><i></i><b></b></div>
+        <div class="tree tree-three"><i></i><b></b></div><span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✦</span>
+      </div>
+    </section>
+
+    <section class="stats-row" aria-label="学习数据">
+      <article class="stat-card"><span class="stat-icon score-icon">✦</span><div><small>森林能量</small><strong><span id="scoreValue">0</span><em> 分</em></strong></div></article>
+      <article class="stat-card"><span class="stat-icon leaf-icon">♧</span><div><small>已点亮关卡</small><strong><span id="daysValue">0</span><em> / 5 天</em></strong></div></article>
+      <article class="stat-card"><span class="stat-icon book-icon">▤</span><div><small>待复习错题</small><strong><span id="mistakesValue">0</span><em> 道</em></strong></div></article>
+    </section>
+
+    <nav class="view-tabs" aria-label="页面导航">
+      <button class="tab-button active" data-view="challenge">每日闯关 <span>✦</span></button>
+      <button class="tab-button" data-view="wrongbook">错题本 <span id="wrongTabCount">0</span></button>
+    </nav>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h2>闯关地图</h2></div><span class="map-stamp">5 章</span></div>
+        <div id="dayList" class="day-list"></div>
+        <div class="sidebar-tip"><span>✧</span><p><strong>小提示</strong><br>提交后会显示解析。答错的题会自动收进错题本。</p></div>
+      </aside>
+
+      <section id="challengePanel" class="content-panel">
+        <div id="challengeContent"></div>
+      </section>
+      <section id="wrongbookPanel" class="content-panel hidden">
+        <div id="wrongbookContent"></div>
+      </section>
+    </main>
+    <footer>数字森林 <span>·</span> 把每一次练习，变成成长的年轮</footer>
+  </div>
+</body>
+</html>
