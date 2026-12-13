@@ -17,6 +17,7 @@
         <span><strong>数字森林</strong><small>DAILY MATH QUEST</small></span>
       </a>
       <div class="topbar-note"><span class="live-dot"></span> 每天一点点，数学长成林</div>
+      <div class="hearts" id="hearts" aria-label="剩余爱心"></div>
       <div class="avatar" aria-hidden="true">🌱</div>
     </header>
 
@@ -39,6 +40,7 @@
 
     <section class="stats-row" aria-label="学习数据">
       <article class="stat-card"><span class="stat-icon score-icon">✦</span><div><small>森林能量</small><strong><span id="scoreValue">0</span><em> 分</em></strong></div></article>
+      <article class="stat-card"><span class="stat-icon heart-icon">❤</span><div><small>今日得分</small><strong><span id="dayScoreValue">0</span><em> / 100</em></strong></div></article>
       <article class="stat-card"><span class="stat-icon leaf-icon">♧</span><div><small>已点亮关卡</small><strong><span id="daysValue">0</span><em> / 5 天</em></strong></div></article>
       <article class="stat-card"><span class="stat-icon book-icon">▤</span><div><small>待复习错题</small><strong><span id="mistakesValue">0</span><em> 道</em></strong></div></article>
     </section>
@@ -52,7 +54,13 @@
       <aside class="sidebar">
         <div class="sidebar-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h2>闯关地图</h2></div><span class="map-stamp">5 章</span></div>
         <div id="dayList" class="day-list"></div>
-        <div class="sidebar-tip"><span>✧</span><p><strong>小提示</strong><br>提交后会显示解析。答错的题会自动收进错题本。</p></div>
+        <div class="sidebar-tip"><span>✧</span><p><strong>小提示</strong><br>提交后会显示解析。答错的题会自动收进错题本。爱答对回一颗心，扣光本日重来。</p></div>
+        <div class="save-row">
+          <button class="save-btn" id="exportSave" type="button">导出存档</button>
+          <button class="save-btn" id="importSaveBtn" type="button">导入存档</button>
+          <button class="save-btn" id="resetSave" type="button">重置</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
       </aside>
 
       <section id="challengePanel" class="content-panel">

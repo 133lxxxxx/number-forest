@@ -9,7 +9,7 @@
   const days = bank.days;
   const byId = Object.fromEntries(questions.map(q => [q.id, q]));
   const storageKey = "digitalForest.math.v1";
-  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[]});
+  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[],hearts:3});
   let state = loadState();
   let currentDay = Math.min(Math.max(Number(state.currentDay) || 1, 1), days.length);
   let currentIndex = 0;
@@ -30,6 +30,116 @@
   function saveState() {
     state.currentDay = currentDay;
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+  }
+
+  /* ===== 体验增强：血条 / 今日得分 / 撒花 / 表情 / 存档 ===== */
+  const MAX_HEARTS = 3;
+  const WRONG_PICS = ["img/wrong1.webp","img/wrong2.webp","img/wrong3.webp","img/wrong4.webp","img/wrong5.webp"];
+  const RIGHT_PICS = ["img/right1.webp","img/right2.webp","img/right3.webp","img/right4.webp"];
+
+  function dayScore(day) {
+    let total = 0;
+    dayQuestions(day).forEach(q => {
+      const a = state.answers[q.id];
+      if (a && a.submitted && typeof a.delta === "number") total += a.delta;
+    });
+    return Math.max(0, Math.min(100, total));
+  }
+  function renderHearts() {
+    const el = $("hearts");
+    if (!el) return;
+    const h = Math.max(0, Math.min(MAX_HEARTS, Number.isFinite(state.hearts) ? state.hearts : MAX_HEARTS));
+    el.textContent = "❤️".repeat(h) + "🤍".repeat(MAX_HEARTS - h);
+  }
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate([70, 45, 70]); } catch {} }
+  let picTimer = null;
+  function popPic(list) {
+    try {
+      let el = document.getElementById("picpop");
+      if (!el) { el = document.createElement("div"); el.id = "picpop"; el.className = "picpop"; document.body.appendChild(el); }
+      el.innerHTML = '<img src="' + list[Math.floor(Math.random() * list.length)] + '" alt="">';
+      el.classList.add("on");
+      clearTimeout(picTimer);
+      picTimer = setTimeout(() => el.classList.remove("on"), 1500);
+    } catch {}
+  }
+  function confetti() {
+    try {
+      const old = document.querySelector(".confetti");
+      if (old) old.remove();
+      const box = document.createElement("div");
+      box.className = "confetti";
+      const colors = ["#e6ba5c","#2e8059","#58a978","#f2d68e","#c85e50","#7fb3d5","#c9a7eb"];
+      for (let i = 0; i < 14; i++) {
+        const s = document.createElement("i");
+        s.style.left = (6 + Math.random() * 88) + "%";
+        s.style.background = colors[i % colors.length];
+        s.style.animationDelay = (Math.random() * 0.2) + "s";
+        s.style.animationDuration = (0.9 + Math.random() * 0.55) + "s";
+        box.appendChild(s);
+      }
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 1900);
+    } catch {}
+  }
+  function tipBox(msg) {
+    try {
+      const el = document.createElement("div");
+      el.className = "tipmask";
+      el.innerHTML = '<div class="tipbox"><p>' + msg + '</p><button class="button button-primary" type="button">知道啦</button></div>';
+      el.addEventListener("click", ev => { if (ev.target === el || ev.target.tagName === "BUTTON") el.remove(); });
+      document.body.appendChild(el);
+    } catch {}
+  }
+  function showScoreTip() {
+    const s = dayScore(currentDay);
+    if (s > 85) tipBox("宝宝好棒！！！继续加油！！！");
+    else if (s < 60) tipBox("温馨提示，宝宝你的分数有点低啦ouo");
+  }
+  function resetDay(day) {
+    dayQuestions(day).forEach(q => {
+      const a = state.answers[q.id];
+      if (a && typeof a.delta === "number") state.score -= a.delta;
+      delete state.answers[q.id];
+    });
+    state.wrongBook = state.wrongBook.filter(x => x.day !== day);
+    state.hearts = MAX_HEARTS;
+    saveState();
+  }
+  function exportSave() {
+    try {
+      const blob = new Blob([JSON.stringify({...state, currentDay}, null, 2)], {type: "application/json"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "数字森林-存档-第" + currentDay + "天-" + new Date().toLocaleDateString("en-CA") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    } catch {}
+  }
+  function importSave(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object") throw new Error("bad");
+        state = {...emptyState(), ...data, answers: data.answers || {}, wrongBook: data.wrongBook || []};
+        currentDay = Math.min(Math.max(Number(state.currentDay) || 1, 1), days.length);
+        currentIndex = 0; reviewMode = false; retryQuestionId = null;
+        saveState(); render();
+        tipBox("存档已导入 ✅");
+      } catch { alert("这不是有效的存档文件"); }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+  function resetAll() {
+    if (!confirm("清空所有进度、错题本和爱心？")) return;
+    state = emptyState();
+    currentDay = 1; currentIndex = 0; reviewMode = false; retryQuestionId = null;
+    saveState(); render();
   }
   function dayQuestions(day) { return questions.filter(q => q.day === day); }
   function dayDone(day) { return dayQuestions(day).every(q => state.answers[q.id]?.submitted); }
@@ -64,6 +174,8 @@
     const totalDone = days.filter(d => dayDone(d.day)).length;
     const count = answeredCount(currentDay);
     $("scoreValue").textContent = state.score;
+    $("dayScoreValue").textContent = dayScore(currentDay);
+    renderHearts();
     $("daysValue").textContent = totalDone;
     $("mistakesValue").textContent = activeMistakes().length;
     $("wrongTabCount").textContent = activeMistakes().length;
@@ -82,6 +194,7 @@
     $("dayList").querySelectorAll("[data-day]").forEach(btn => btn.addEventListener("click", () => {
       currentDay = Number(btn.dataset.day);
       state.currentDay = currentDay;
+      state.hearts = MAX_HEARTS;
       retryQuestionId = null;
       reviewMode = false;
       const qs = dayQuestions(currentDay);
@@ -97,7 +210,7 @@
       const next = days.find(d => d.day === currentDay + 1);
       $("challengeContent").innerHTML = '<div class="all-done"><div class="big-leaf">🌳</div><p class="eyebrow">DAY '+currentDay+' COMPLETE</p><h2>今天的森林长高了一点！</h2><p>本日 10 道题已全部判分。答对加 10 分，答错扣 5 分；错题和解析已收进错题本。</p><span class="completion-badge">今日闯关完成 · 能量 '+state.score+' 分</span><div class="question-actions" style="justify-content:center;margin-top:22px"><button class="button button-secondary" id="reviewDay">回看本日题目</button>'+(next?'<button class="button button-primary" id="nextDay">进入第 '+next.day+' 天</button>':'')+'</div></div>';
       $("reviewDay").addEventListener("click",()=>{currentIndex=0;reviewMode=true;renderReviewQuestion();});
-      if(next) $("nextDay").addEventListener("click",()=>{currentDay=next.day;state.currentDay=currentDay;currentIndex=0;reviewMode=false;saveState();render();});
+      if(next) $("nextDay").addEventListener("click",()=>{currentDay=next.day;state.currentDay=currentDay;state.hearts=MAX_HEARTS;currentIndex=0;reviewMode=false;saveState();render();});
       return;
     }
     currentIndex = Math.min(Math.max(currentIndex,0),qs.length-1);
@@ -221,8 +334,25 @@
     state.score+=delta;
     state.answers[q.id]={submitted:true,response,correct,drawing,delta,attempts:(previous?.attempts||0)+1,mastered:correct||previous?.mastered||false};
     updateWrongBook(q,response,correct);
+    if(correct){
+      state.hearts = Math.min(MAX_HEARTS, Number.isFinite(state.hearts) ? state.hearts + 1 : MAX_HEARTS);
+      confetti(); popPic(RIGHT_PICS);
+    } else {
+      state.hearts = Math.max(0, (Number.isFinite(state.hearts) ? state.hearts : MAX_HEARTS) - 1);
+      buzz(); popPic(WRONG_PICS);
+    }
     retryQuestionId=null;
     saveState();render();
+    if(!correct && state.hearts===0){
+      setTimeout(()=>{
+        resetDay(currentDay);
+        currentIndex=0;reviewMode=false;retryQuestionId=null;
+        render();
+        tipBox("爱心用完啦，第 "+currentDay+" 天从头再来 💪");
+      },700);
+    } else if(dayDone(currentDay) && !retryQuestionId){
+      showScoreTip();
+    }
   }
   function updateWrongBook(q,response,correct) {
     let item=state.wrongBook.find(x=>x.questionId===q.id);
@@ -245,5 +375,9 @@
     render();
   }
   document.querySelectorAll(".tab-button").forEach(btn=>btn.addEventListener("click",()=>{currentView=btn.dataset.view;retryQuestionId=null;render();}));
+  $("exportSave").addEventListener("click",exportSave);
+  $("importSaveBtn").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",importSave);
+  $("resetSave").addEventListener("click",resetAll);
   render();
 })();
