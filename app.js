@@ -9,13 +9,14 @@
   const days = bank.days;
   const byId = Object.fromEntries(questions.map(q => [q.id, q]));
   const storageKey = "digitalForest.math.v1";
-  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[],hearts:3});
+  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[],hearts:3,knowledgeSeen:{}});
   let state = loadState();
   let currentDay = Math.min(Math.max(Number(state.currentDay) || 1, 1), days.length);
   let currentIndex = 0;
   let currentView = "challenge";
   let retryQuestionId = null;
   let reviewMode = false;
+  let knowledgeOpen = false;
   let drafts = {};
   let eraserMode = false;
 
@@ -162,8 +163,44 @@
     document.querySelectorAll(".tab-button").forEach(btn => btn.classList.toggle("active", btn.dataset.view === currentView));
     $("challengePanel").classList.toggle("hidden", currentView !== "challenge");
     $("wrongbookPanel").classList.toggle("hidden", currentView !== "wrongbook");
-    if (currentView === "challenge") renderChallenge();
-    else renderWrongBook();
+    if (currentView === "challenge") {
+      const seen = state.knowledgeSeen && state.knowledgeSeen[currentDay];
+      if (knowledgeOpen || !seen) renderKnowledge();
+      else renderChallenge();
+    } else renderWrongBook();
+  }
+  function renderKnowledge() {
+    const k = (window.MATH_KNOWLEDGE || {})[String(currentDay)];
+    if (!k) {
+      state.knowledgeSeen = state.knowledgeSeen || {};
+      state.knowledgeSeen[currentDay] = true;
+      knowledgeOpen = false;
+      saveState();
+      renderChallenge();
+      return;
+    }
+    const sections = (k.sections || []).map(s =>
+      '<section class="know-section"><h3>' + esc(s.h) + '</h3><ul class="know-list">'
+      + s.items.map(i => '<li>' + esc(i) + '</li>').join('')
+      + '</ul></section>'
+    ).join('');
+    const formulas = (k.formulas || []).length
+      ? '<div class="know-formula"><b>常用公式</b>' + k.formulas.map(f => '<code>' + esc(f) + '</code>').join('') + '</div>'
+      : '';
+    $("challengeContent").innerHTML =
+      '<div class="challenge-head"><div><p class="eyebrow">DAY ' + String(currentDay).padStart(2, "0") + ' · 知识点</p><h2>' + esc(k.title) + '</h2><p>' + esc(k.chapter) + '</p></div><span class="chapter-chip">先看知识点，再答题</span></div>'
+      + '<p class="know-intro">' + esc(k.intro) + '</p>'
+      + '<div class="know-grid">' + sections + '</div>'
+      + formulas
+      + '<div class="know-tip"><span>✧</span><p><strong>小提醒</strong><br>' + esc(k.tip) + '</p></div>'
+      + '<div class="question-actions"><button class="button button-primary" id="startQuiz">看完了，开始答题 →</button><span class="know-count">共 ' + dayQuestions(currentDay).length + ' 道题</span></div>';
+    $("startQuiz").addEventListener("click", () => {
+      state.knowledgeSeen = state.knowledgeSeen || {};
+      state.knowledgeSeen[currentDay] = true;
+      knowledgeOpen = false;
+      saveState();
+      render();
+    });
   }
   function renderStats() {
     const totalDone = days.filter(d => dayDone(d.day)).length;
@@ -190,6 +227,7 @@
       currentDay = Number(btn.dataset.day);
       state.currentDay = currentDay;
       state.hearts = MAX_HEARTS;
+      knowledgeOpen = false;
       retryQuestionId = null;
       reviewMode = false;
       const qs = dayQuestions(currentDay);
@@ -216,7 +254,7 @@
     const draft = drafts[q.id] || {};
     const progress = answeredCount(currentDay);
     $("challengeContent").innerHTML =
-      '<div class="challenge-head"><div><p class="eyebrow">DAY '+String(currentDay).padStart(2,"0")+' · '+esc(day.focus)+'</p><h2>'+esc(day.title)+'</h2><p>'+esc(day.chapter)+'　·　按顺序完成 10 道题，提交后立即判分。</p></div><span class="chapter-chip">'+progress+' / 10 完成</span></div>'
+      '<div class="challenge-head"><div><p class="eyebrow">DAY '+String(currentDay).padStart(2,"0")+' · '+esc(day.focus)+'</p><h2>'+esc(day.title)+'</h2><p>'+esc(day.chapter)+'　·　按顺序完成 10 道题，提交后立即判分。</p></div><span class="head-right"><button class="button button-secondary button-small" id="openKnowledge">📖 知识点</button><span class="chapter-chip">'+progress+' / 10 完成</span></span></div>'
       +'<div class="day-progress"><div class="progress-label"><span>今日闯关进度</span><span>'+progress*10+'%</span></div><div class="progress-track"><span style="width:'+progress*10+'%"></span></div></div>'
       +'<article class="question-card"><div class="question-top"><span class="q-index">QUESTION '+String(currentIndex+1).padStart(2,"0")+' / 10</span><span class="type-chip">'+typeLabel(q.type)+'　·　'+esc(q.difficulty)+'</span></div>'
       +'<p class="question-prompt">'+esc(q.prompt)+'</p>'+renderAnswerInput(q,draft,prior,submitted,retrying)
@@ -227,6 +265,8 @@
       +(retrying?'<span class="score-change">复习作答不重复加减分</span>':"")
       +'</div></article>';
     bindQuestion(q,prior,submitted,retrying);
+    const kb = $("openKnowledge");
+    if (kb) kb.addEventListener("click", () => { knowledgeOpen = true; render(); });
   }
   function typeLabel(type) { return type==="choice"?"选择题":type==="fill"?"填空题":"手写问答"; }
   function renderAnswerInput(q,draft,prior,submitted,retrying) {

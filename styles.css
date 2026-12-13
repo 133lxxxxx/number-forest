@@ -32,3 +32,23 @@ footer{text-align:center;padding:26px 0 32px;color:#a0aaa2;font-size:10px;letter
 .tipbox p{margin:0 0 16px;font-size:14px;line-height:1.75;color:#20372e;font-weight:600}
 .tipbox .button{width:100%}
 @media(max-width:650px){.stats-row{grid-template-columns:repeat(2,1fr)}.hearts{font-size:13px}.picpop img{width:120px}}
+
+/* ==== 知识点面板 ==== */
+.know-intro{margin:14px 0 16px;color:#6d8175;font-size:13px;line-height:1.8}
+.know-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.know-section{border:1px solid #edf0e9;border-radius:14px;padding:14px 15px;background:linear-gradient(135deg,#fff 70%,#fbfcf8)}
+.know-section h3{margin:0 0 8px;font-size:13px;color:#2d6b4c}
+.know-list{margin:0;padding-left:16px;color:#5f7365;font-size:12px;line-height:1.85}
+.know-list li{margin-bottom:4px}
+.know-formula{margin-top:14px;padding:14px 16px;border-radius:14px;background:#f4f8f1;border:1px solid #e3ecdf}
+.know-formula b{display:block;font-size:11px;color:#4d7a5c;margin-bottom:8px;letter-spacing:.05em}
+.know-formula code{display:inline-block;background:#fff;border:1px solid #e3ecdf;border-radius:8px;padding:6px 9px;margin:0 6px 6px 0;font-size:12px;color:#33513f}
+.know-tip{display:flex;gap:9px;padding:12px 14px;margin-top:14px;border-radius:12px;background:#faf8ef;color:#9a8b61}
+.know-tip>span{font-size:18px}
+.know-tip p{margin:0;color:#8b8f83;font-size:11px;line-height:1.7}
+.know-tip strong{color:#776e50}
+.know-count{margin-left:12px;color:#8b9990;font-size:11px}
+.head-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.button-small{padding:7px 10px;font-size:11px}
+@media(max-width:850px){.know-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.head-right{width:100%;margin-top:8px}.know-grid{grid-template-columns:1fr}}
