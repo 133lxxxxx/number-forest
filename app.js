@@ -91,11 +91,6 @@
       document.body.appendChild(el);
     } catch {}
   }
-  function showScoreTip() {
-    const s = dayScore(currentDay);
-    if (s > 85) tipBox("宝宝好棒！！！继续加油！！！");
-    else if (s < 60) tipBox("温馨提示，宝宝你的分数有点低啦ouo");
-  }
   function resetDay(day) {
     dayQuestions(day).forEach(q => {
       const a = state.answers[q.id];
@@ -350,8 +345,6 @@
         render();
         tipBox("爱心用完啦，第 "+currentDay+" 天从头再来 💪");
       },700);
-    } else if(dayDone(currentDay) && !retryQuestionId){
-      showScoreTip();
     }
   }
   function updateWrongBook(q,response,correct) {
