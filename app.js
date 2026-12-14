@@ -9,7 +9,7 @@
   const days = bank.days;
   const byId = Object.fromEntries(questions.map(q => [q.id, q]));
   const storageKey = "digitalForest.math.v1";
-  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[],hearts:3,knowledgeSeen:{}});
+  const emptyState = () => ({score:0,currentDay:1,answers:{},wrongBook:[],knowledgeSeen:{}});
   let state = loadState();
   let currentDay = Math.min(Math.max(Number(state.currentDay) || 1, 1), days.length);
   let currentIndex = 0;
@@ -33,8 +33,7 @@
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
   }
 
-  /* ===== 体验增强：血条 / 今日得分 / 撒花 / 表情 / 存档 ===== */
-  const MAX_HEARTS = 3;
+  /* ===== 体验增强：得分 / 撒花 / 表情 / 存档 ===== */
   const WRONG_PICS = ["img/wrong1.webp","img/wrong2.webp","img/wrong3.webp","img/wrong4.webp","img/wrong5.webp"];
   const RIGHT_PICS = ["img/right1.webp","img/right2.webp","img/right3.webp","img/right4.webp"];
 
@@ -45,12 +44,6 @@
       if (a && a.submitted && typeof a.delta === "number") total += a.delta;
     });
     return Math.max(0, Math.min(100, total));
-  }
-  function renderHearts() {
-    const el = $("hearts");
-    if (!el) return;
-    const h = Math.max(0, Math.min(MAX_HEARTS, Number.isFinite(state.hearts) ? state.hearts : MAX_HEARTS));
-    el.textContent = "❤️".repeat(h) + "🤍".repeat(MAX_HEARTS - h);
   }
   function buzz() { try { if (navigator.vibrate) navigator.vibrate([70, 45, 70]); } catch {} }
   let picTimer = null;
@@ -91,16 +84,6 @@
       el.addEventListener("click", ev => { if (ev.target === el || ev.target.tagName === "BUTTON") el.remove(); });
       document.body.appendChild(el);
     } catch {}
-  }
-  function resetDay(day) {
-    dayQuestions(day).forEach(q => {
-      const a = state.answers[q.id];
-      if (a && typeof a.delta === "number") state.score -= a.delta;
-      delete state.answers[q.id];
-    });
-    state.wrongBook = state.wrongBook.filter(x => x.day !== day);
-    state.hearts = MAX_HEARTS;
-    saveState();
   }
   function exportSave() {
     try {
@@ -207,7 +190,6 @@
     const count = answeredCount(currentDay);
     $("scoreValue").textContent = state.score;
     $("dayScoreValue").textContent = dayScore(currentDay);
-    renderHearts();
     $("daysValue").textContent = totalDone;
     $("mistakesValue").textContent = activeMistakes().length;
     $("wrongTabCount").textContent = activeMistakes().length;
@@ -226,7 +208,6 @@
     $("dayList").querySelectorAll("[data-day]").forEach(btn => btn.addEventListener("click", () => {
       currentDay = Number(btn.dataset.day);
       state.currentDay = currentDay;
-      state.hearts = MAX_HEARTS;
       knowledgeOpen = false;
       retryQuestionId = null;
       reviewMode = false;
@@ -243,7 +224,7 @@
       const next = days.find(d => d.day === currentDay + 1);
       $("challengeContent").innerHTML = '<div class="all-done"><div class="big-leaf">🌳</div><p class="eyebrow">DAY '+currentDay+' COMPLETE</p><h2>今天的森林长高了一点！</h2><p>本日 10 道题已全部判分。答对加 10 分，答错扣 5 分；错题和解析已收进错题本。</p><span class="completion-badge">今日闯关完成 · 能量 '+state.score+' 分</span><div class="question-actions" style="justify-content:center;margin-top:22px"><button class="button button-secondary" id="reviewDay">回看本日题目</button>'+(next?'<button class="button button-primary" id="nextDay">进入第 '+next.day+' 天</button>':'')+'</div></div>';
       $("reviewDay").addEventListener("click",()=>{currentIndex=0;reviewMode=true;renderReviewQuestion();});
-      if(next) $("nextDay").addEventListener("click",()=>{currentDay=next.day;state.currentDay=currentDay;state.hearts=MAX_HEARTS;currentIndex=0;reviewMode=false;saveState();render();});
+      if(next) $("nextDay").addEventListener("click",()=>{currentDay=next.day;state.currentDay=currentDay;currentIndex=0;reviewMode=false;saveState();render();});
       return;
     }
     currentIndex = Math.min(Math.max(currentIndex,0),qs.length-1);
@@ -370,22 +351,13 @@
     state.answers[q.id]={submitted:true,response,correct,drawing,delta,attempts:(previous?.attempts||0)+1,mastered:correct||previous?.mastered||false};
     updateWrongBook(q,response,correct);
     if(correct){
-      state.hearts = Math.min(MAX_HEARTS, Number.isFinite(state.hearts) ? state.hearts + 1 : MAX_HEARTS);
       confetti(); popPic(RIGHT_PICS);
     } else {
-      state.hearts = Math.max(0, (Number.isFinite(state.hearts) ? state.hearts : MAX_HEARTS) - 1);
       buzz(); popPic(WRONG_PICS);
+      tipBox("再接再厉！这题已经收进错题本，下一题继续加油 💪");
     }
     retryQuestionId=null;
     saveState();render();
-    if(!correct && state.hearts===0){
-      setTimeout(()=>{
-        resetDay(currentDay);
-        currentIndex=0;reviewMode=false;retryQuestionId=null;
-        render();
-        tipBox("爱心用完啦，第 "+currentDay+" 天从头再来 💪");
-      },700);
-    }
   }
   function updateWrongBook(q,response,correct) {
     let item=state.wrongBook.find(x=>x.questionId===q.id);
